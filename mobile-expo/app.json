@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "막차시계",
+    "slug": "makcha-sigye",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F5F5",
+    "ios": {
+      "supportsTablet": false
+    }
+  }
+}

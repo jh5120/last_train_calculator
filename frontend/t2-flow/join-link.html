@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<!-- 시연용: 이미 서버에서 들어가 둔 그룹을 이 폰의 '참여 중인 그룹'으로 넣고 메인으로 이동
+     주소: join-link.html?code=방코드&mid=멤버ID&tok=토큰&name=..&place=..&kind=..&nick=..&exp=끝나는시각
+     ※ 토큰이 주소에 들어가므로 같은 와이파이 안 시연용으로만 쓸 것 (실제 서비스에서는 쓰지 않음) -->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+  <title>막차시계 - 그룹 불러오기</title>
+</head>
+<body>
+  <main class="wrap">
+    <div class="empty-state">
+      <p class="empty-title" id="msg">그룹을 불러오는 중…</p>
+    </div>
+  </main>
+  <script src="room-common.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const code = (q.get('code') || '').toUpperCase();
+    if (code && q.get('mid') && q.get('tok')) {
+      saveMembership(code, q.get('mid'), q.get('tok'), {
+        name: q.get('name') || null, placeLabel: q.get('place') || '', kind: q.get('kind') || 'drink',
+        nickname: q.get('nick') || '', expiresAt: q.get('exp') || null, seenAt: Date.now(),
+      });
+      try { localStorage.setItem('makcha-main-room', code); sessionStorage.setItem('makcha-group-picked', '1'); } catch (e) { /* 무시 */ }
+      location.replace('home.html#main');
+    } else {
+      $('msg').textContent = '불러올 그룹 정보가 없어요';
+    }
+  </script>
+</body>
+</html>

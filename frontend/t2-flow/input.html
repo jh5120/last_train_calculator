@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<!-- 입력 화면 - 귀여운 버전 -->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F5">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+  <title>막차시계 - 역 입력</title>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a class="back" href="home.html" aria-label="뒤로">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div class="brand">막차<span>시계</span></div>
+    </div>
+
+    <div class="title-row">
+      <h1 class="title">어디서<br>어디로 가?</h1>
+      <!-- 고개 갸웃하는 기차 -->
+      <svg class="title-art" viewBox="0 0 100 92" aria-hidden="true">
+        <circle cx="80" cy="18" r="15" fill="#E3E8F2"/>
+        <path d="M70 30 l-4 8 10 -5z" fill="#E3E8F2"/>
+        <text x="80" y="25" text-anchor="middle" font-family="Jua, sans-serif" font-size="20" fill="#3D6CE0">?</text>
+        <g transform="rotate(-8 44 60)">
+          <rect x="16" y="30" width="58" height="56" rx="18" fill="#3D6CE0"/>
+          <rect x="25" y="40" width="40" height="24" rx="10" fill="#FFF3C4"/>
+          <circle cx="37" cy="51" r="3.5" fill="#1F2A44"/>
+          <circle cx="53" cy="51" r="3.5" fill="#1F2A44"/>
+          <ellipse cx="30" cy="58" rx="4" ry="2.5" fill="#FFB6C6"/>
+          <ellipse cx="60" cy="58" rx="4" ry="2.5" fill="#FFB6C6"/>
+          <circle cx="45" cy="59" r="2.5" fill="#1F2A44"/>
+          <circle cx="27" cy="75" r="4.5" fill="#FFD45C"/>
+          <circle cx="63" cy="75" r="4.5" fill="#FFD45C"/>
+        </g>
+      </svg>
+    </div>
+
+    <form id="form" action="result.html" method="get">
+      <div class="card stations">
+        <div class="station">
+          <span class="dot from" aria-hidden="true">출</span>
+          <div class="station-text">
+            <label for="from">출발역</label>
+            <input id="from" name="from" type="text" placeholder="예: 신촌" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-list">
+            <p class="hint" id="from-hint" aria-live="polite"></p>
+          </div>
+          <ul class="suggest" id="from-list" role="listbox" aria-label="출발역 후보" hidden></ul>
+        </div>
+        <div class="station">
+          <span class="dot to" aria-hidden="true">도</span>
+          <div class="station-text">
+            <label for="to">도착역</label>
+            <input id="to" name="to" type="text" placeholder="예: 노원" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-list">
+            <p class="hint" id="to-hint" aria-live="polite"></p>
+          </div>
+          <ul class="suggest" id="to-list" role="listbox" aria-label="도착역 후보" hidden></ul>
+        </div>
+        <button type="button" class="swap" id="swap" aria-label="출발역과 도착역 바꾸기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>
+        </button>
+      </div>
+
+      <!-- 위치로 출발역 찾기: 내 위치나 술자리 장소 근처 역을 후보로 보여 주고, 막차가 가장 늦은 역을 추천 -->
+      <div class="card locate">
+        <div class="locate-actions">
+          <button type="button" class="chip" id="locate-me">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            내 위치로 찾기
+          </button>
+          <button type="button" class="chip" id="place-toggle" aria-expanded="false" aria-controls="place-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            장소로 찾기
+          </button>
+        </div>
+        <div class="place-box" id="place-box" hidden>
+          <label class="sr-only" for="place">술자리 장소</label>
+          <input id="place" type="text" placeholder="술자리 장소 (예: 한양대 ERICA)" autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-list">
+          <ul class="place-list" id="place-list" role="listbox" aria-label="장소 후보" hidden></ul>
+        </div>
+        <p class="hint locate-hint" id="locate-hint" aria-live="polite"></p>
+        <ul class="candidates" id="candidates" aria-label="출발역 후보" hidden></ul>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <span class="label" id="walk-label">
+            <!-- 신발 -->
+            <svg class="icon" viewBox="0 0 34 34" aria-hidden="true">
+              <circle cx="17" cy="17" r="17" fill="#E6EDFB"/>
+              <path d="M9 21 q0 -8 5 -9 l2 4 q4 1 8 3 q2 1 2 3 v1 h-17z" fill="#8FB0FF"/>
+              <rect x="8" y="23" width="18" height="3" rx="1.5" fill="#EEF2FA"/>
+            </svg>
+            <span>역까지 이동<small>걷기, 신호 대기</small></span>
+          </span>
+          <div class="stepper" role="group" aria-labelledby="walk-label">
+            <button type="button" class="step" data-target="walk" data-delta="-1" aria-label="이동 시간 줄이기">−</button>
+            <span class="val" id="walk-val" aria-live="polite">10분</span>
+            <button type="button" class="step" data-target="walk" data-delta="1" aria-label="이동 시간 늘리기">+</button>
+          </div>
+          <input type="hidden" id="walk" name="walk" value="10" data-min="1" data-max="60">
+        </div>
+        <div class="row">
+          <span class="label" id="prep-label">
+            <!-- 가방 -->
+            <svg class="icon" viewBox="0 0 34 34" aria-hidden="true">
+              <circle cx="17" cy="17" r="17" fill="#FFF3D6"/>
+              <path d="M13 12 v-2 q0 -3 4 -3 q4 0 4 3 v2" fill="none" stroke="#FFD45C" stroke-width="2" stroke-linecap="round"/>
+              <rect x="9" y="12" width="16" height="15" rx="5" fill="#FFB547"/>
+              <rect x="13" y="18" width="8" height="5" rx="2" fill="#FFE29A"/>
+            </svg>
+            <span>나갈 준비<small>짐 챙기기, 계산</small></span>
+          </span>
+          <div class="stepper" role="group" aria-labelledby="prep-label">
+            <button type="button" class="step" data-target="prep" data-delta="-1" aria-label="준비 시간 줄이기">−</button>
+            <span class="val" id="prep-val" aria-live="polite">10분</span>
+            <button type="button" class="step" data-target="prep" data-delta="1" aria-label="준비 시간 늘리기">+</button>
+          </div>
+          <input type="hidden" id="prep" name="prep" value="10" data-min="0" data-max="20">
+        </div>
+      </div>
+
+      <!-- 원하는 귀가 시각 (선택): 비우면 진짜 막차 기준. 넣으면 그 시각까지 도착역에 닿는 열차로 계산 -->
+      <div class="card">
+        <div class="row">
+          <label class="label" for="goal">
+            <!-- 집 -->
+            <svg class="icon" viewBox="0 0 34 34" aria-hidden="true">
+              <circle cx="17" cy="17" r="17" fill="#FFE6EC"/>
+              <path d="M8 17 l9 -8 9 8" fill="none" stroke="#FFB6C6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="11" y="16" width="12" height="10" rx="2.5" fill="#FFB6C6"/>
+              <rect x="15.5" y="20" width="3.5" height="6" rx="1.2" fill="#3A2433"/>
+            </svg>
+            <span>집 도착 목표<small id="goal-hint">비우면 막차 기준</small></span>
+          </label>
+          <div class="goal-box">
+            <input class="time-input" type="time" id="goal" name="goal">
+            <button type="button" class="goal-clear" id="goal-clear" aria-label="집 도착 목표 지우기" hidden>×</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 요일 구분: 오늘 날짜(공휴일 포함)로 자동 선택, 직접 바꿀 수 있음 (#8) -->
+      <div class="card">
+        <div class="row day-row">
+          <span class="label" id="day-label">
+            <!-- 달력 -->
+            <svg class="icon" viewBox="0 0 34 34" aria-hidden="true">
+              <circle cx="17" cy="17" r="17" fill="#EEE9FF"/>
+              <rect x="9" y="11" width="16" height="14" rx="4" fill="#C9B8FF"/>
+              <rect x="9" y="11" width="16" height="5" rx="2.5" fill="#8E73F0"/>
+              <rect x="12" y="8" width="2.5" height="5" rx="1.25" fill="#EEF2FA"/>
+              <rect x="19.5" y="8" width="2.5" height="5" rx="1.25" fill="#EEF2FA"/>
+            </svg>
+            <span>시간표<small id="day-hint">오늘 날짜로 골랐어</small></span>
+          </span>
+          <div class="seg" role="radiogroup" aria-labelledby="day-label">
+            <label><input type="radio" name="day" value="WEEKDAY" checked><span>평일</span></label>
+            <label><input type="radio" name="day" value="SATURDAY"><span>토</span></label>
+            <label><input type="radio" name="day" value="HOLIDAY"><span>휴일</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 시연 모드: 발표·테스트할 때만 펼쳐서 씀 -->
+      <details class="card demo" id="demo">
+        <summary>시연 모드 <small>발표·테스트용</small></summary>
+        <div class="row">
+          <label class="label" for="now">지금 시각 정하기<small>비우면 진짜 지금 시각</small></label>
+          <input class="time-input" type="time" id="now" name="now">
+        </div>
+        <div class="row">
+          <label class="label" for="fail">경로 조회 실패 흉내<small>[다시 시도]하면 정상 계산</small></label>
+          <input class="toggle" type="checkbox" id="fail" name="fail" value="1">
+        </div>
+        <div class="row">
+          <label class="label" for="dummy">예시 시간표로 계산<small>홍대입구 → 대화 더미 경로, API 안 씀</small></label>
+          <input class="toggle" type="checkbox" id="dummy" name="dummy" value="1">
+        </div>
+      </details>
+    </form>
+
+    <div class="spacer"></div>
+
+    <p class="help" id="help">역 이름을 치고 목록에서 골라 줘!</p>
+    <button class="btn primary" type="submit" form="form" id="calc" disabled>계산하기</button>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const calcBtn = document.getElementById('calc');
+    let locateReady = false; // 위치로 찾기 준비가 끝났는지
+    const help = document.getElementById('help');
+    const params = new URLSearchParams(location.search);
+
+    // ----- 역 자동완성 -----
+    // 역 이름 일부를 치면 /api/stations(T1 역 목록)에서 후보를 받아 보여줌.
+    // 목록에서 고른 역만 선택된 것으로 보고, 두 역이 다 선택돼야 [계산하기]가 켜짐.
+    const SEARCH_DELAY_MS = 150; // 글자를 칠 때마다 바로 부르지 않고 잠깐 기다렸다 검색
+
+    function searchStations(query) {
+      return fetch('/api/stations?q=' + encodeURIComponent(query)).then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      });
+    }
+
+    // 입력칸 하나(출발역 또는 도착역)에 자동완성을 붙임
+    function setupStationField(id) {
+      const input = document.getElementById(id);
+      const list = document.getElementById(id + '-list');
+      const hint = document.getElementById(id + '-hint');
+
+      const field = { selected: null }; // 목록에서 고른 역 {name, lines}. 안 골랐으면 null
+      let results = [];
+      let active = -1;   // 키보드로 가리키는 후보 번호
+      let timer = null;
+      let requestNo = 0; // 늦게 도착한 옛날 응답 무시용
+
+      function setHint(text, isError) {
+        hint.textContent = text;
+        hint.classList.toggle('error', !!isError);
+      }
+
+      function closeList() {
+        list.hidden = true;
+        list.innerHTML = '';
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        results = [];
+        active = -1;
+      }
+
+      function render() {
+        list.innerHTML = '';
+        results.forEach((station, i) => {
+          const li = document.createElement('li');
+          li.id = id + '-opt-' + i;
+          li.setAttribute('role', 'option');
+          li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+          if (i === active) li.classList.add('active');
+
+          const name = document.createElement('span');
+          name.className = 'name';
+          name.textContent = station.name;
+          const lines = document.createElement('span');
+          lines.className = 'lines';
+          lines.textContent = station.lines.join(' · ');
+          li.append(name, lines);
+
+          // mousedown: 입력칸이 포커스를 잃어 목록이 닫히기 전에 고르기
+          li.addEventListener('mousedown', e => {
+            e.preventDefault();
+            choose(station);
+          });
+          list.appendChild(li);
+        });
+        list.hidden = results.length === 0;
+        input.setAttribute('aria-expanded', results.length ? 'true' : 'false');
+        if (active >= 0) {
+          input.setAttribute('aria-activedescendant', id + '-opt-' + active);
+          list.children[active].scrollIntoView({ block: 'nearest' });
+        } else {
+          input.removeAttribute('aria-activedescendant');
+        }
+      }
+
+      function choose(station) {
+        field.selected = station;
+        input.value = station.name;
+        closeList();
+        setHint('✓ ' + station.lines.join(' · '));
+        updateButton();
+        if (field.onChoose) field.onChoose(station);
+      }
+
+      function search() {
+        const query = input.value.trim();
+        if (!query) {
+          closeList();
+          setHint('');
+          return;
+        }
+        const myNo = ++requestNo;
+        searchStations(query)
+          .then(found => {
+            if (myNo !== requestNo) return;
+            results = found;
+            active = found.length ? 0 : -1;
+            render();
+            setHint(found.length ? '' : '목록에 없는 역이야', !found.length);
+          })
+          .catch(() => {
+            if (myNo !== requestNo) return;
+            closeList();
+            setHint('역 목록을 못 불러왔어. 서버가 켜져 있는지 확인해 줘', true);
+          });
+      }
+
+      input.addEventListener('input', () => {
+        // 고른 뒤 글자를 고치면 선택 취소
+        if (field.selected) {
+          field.selected = null;
+          updateButton();
+        }
+        setHint('');
+        clearTimeout(timer);
+        timer = setTimeout(search, SEARCH_DELAY_MS);
+      });
+
+      input.addEventListener('keydown', e => {
+        if (list.hidden || !results.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          active = (active + 1) % results.length;
+          render();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          active = (active - 1 + results.length) % results.length;
+          render();
+        } else if (e.key === 'Enter') {
+          e.preventDefault(); // 목록이 열려 있으면 폼 제출 대신 후보 선택
+          if (active >= 0) choose(results[active]);
+        } else if (e.key === 'Escape') {
+          closeList();
+        }
+      });
+
+      input.addEventListener('blur', () => {
+        clearTimeout(timer);
+        requestNo++; // 포커스가 떠난 뒤 도착한 검색 결과로 목록이 다시 열리지 않게
+        closeList();
+        if (!field.selected && input.value.trim()) setHint('목록에서 역을 골라 줘', true);
+      });
+
+      field.choose = choose; // 위치로 찾은 역을 넣을 때
+
+      // 지금 상태 꺼내기 / 넣기 (출발↔도착 바꾸기용)
+      field.get = () => ({ selected: field.selected, text: input.value });
+      field.set = state => {
+        clearTimeout(timer);
+        requestNo++;
+        closeList();
+        if (state.selected) {
+          choose(state.selected);
+        } else {
+          field.selected = null;
+          input.value = state.text;
+          setHint(state.text.trim() ? '목록에서 역을 골라 줘' : '', !!state.text.trim());
+        }
+      };
+
+      // 결과 화면에서 돌아왔을 때: 이름이 목록에 정확히 있으면 다시 선택 상태로
+      field.restore = name => {
+        name = (name || '').trim();
+        if (!name) return;
+        input.value = name;
+        const myNo = ++requestNo;
+        searchStations(name)
+          .then(found => {
+            if (myNo !== requestNo) return;
+            const match = found.find(s => s.name === name);
+            if (match) choose(match);
+            else setHint('목록에서 역을 골라 줘', true);
+          })
+          .catch(() => {});
+      };
+
+      return field;
+    }
+
+    const fromField = setupStationField('from');
+    const toField = setupStationField('to');
+
+    // 두 칸 모두 목록에서 고른 역일 때만 [계산하기] 켜기
+    function updateButton() {
+      const ready = !!(fromField.selected && toField.selected);
+      calcBtn.disabled = !ready;
+      help.style.visibility = ready ? 'hidden' : 'visible';
+    }
+
+    // 출발역 ↔ 도착역 바꾸기 (고른 상태도 같이 바뀜)
+    document.getElementById('swap').addEventListener('click', () => {
+      const a = fromField.get(), b = toField.get();
+      fromField.set(b);
+      toField.set(a);
+      updateButton();
+    });
+
+    // −/+ 버튼: 한 번 누르면 1분, 꾹 누르면 계속 바뀜
+    function adjust(id, delta) {
+      const el = document.getElementById(id);
+      const v = Math.min(+el.dataset.max, Math.max(+el.dataset.min, +el.value + delta));
+      el.value = v;
+      document.getElementById(id + '-val').textContent = v + '분';
+      if (id === 'prep' && locateReady) renderCandidates(); // 후보 역 일어날 시각 다시 계산
+    }
+    document.querySelectorAll('.step').forEach(btn => {
+      let hold = null, repeat = null;
+      const id = btn.dataset.target, delta = +btn.dataset.delta;
+      const stop = () => { clearTimeout(hold); clearInterval(repeat); };
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        adjust(id, delta);
+        hold = setTimeout(() => { repeat = setInterval(() => adjust(id, delta), 80); }, 400);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+      btn.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); adjust(id, delta); }
+      });
+    });
+
+    // 목록에서 고른 역 이름으로 결과 화면에 넘기기
+    form.addEventListener('submit', e => {
+      if (!(fromField.selected && toField.selected)) { e.preventDefault(); return; }
+      document.getElementById('from').value = fromField.selected.name;
+      document.getElementById('to').value = toField.selected.name;
+    });
+
+    // [다시 입력]으로 왔으면 주소의 값, 아니면 브라우저가 채워 둔 값으로 다시 선택
+    ['walk', 'prep'].forEach(id => {
+      if (params.has(id)) adjust(id, parseInt(params.get(id), 10) - +document.getElementById(id).value || 0);
+    });
+    fromField.restore(params.get('from') || document.getElementById('from').value);
+    toField.restore(params.get('to') || document.getElementById('to').value);
+    updateButton();
+
+    // ----- 위치로 출발역 찾기 -----
+    // 내 위치(브라우저 위치 정보) 또는 장소 이름(카카오 장소 검색, 서버가 대신 부름)으로 좌표를 얻고,
+    // 가까운 역을 후보로 보여 줌. 도착역을 골라 두었으면 후보마다 막차를 계산해 가장 늦게 일어나도 되는 역을 추천.
+    // 추천 역은 출발역에 넣고 '역까지 이동' 시간도 걷는 시간(추정)으로 바꿈. 다른 후보를 눌러 바꿀 수 있음.
+    const locateHint = document.getElementById('locate-hint');
+    const candList = document.getElementById('candidates');
+    const RECOMMEND_TIMEOUT_MS = 20000; // 후보 역마다 경로를 찾으므로 계산 요청보다 길게
+    let origin = null;      // {lat, lng, label}
+    let candidates = [];    // 서버가 준 후보 역
+    let recommended = null; // 추천 역 이름
+    let candRequestNo = 0;
+    locateReady = true; // 이 아래 함수들을 adjust()에서 불러도 됨 (위에서 값 되살릴 때는 아직 아님)
+
+    function setLocateHint(text, isError) {
+      locateHint.textContent = text;
+      locateHint.classList.toggle('error', !!isError);
+    }
+
+    function selectedDay() {
+      const r = form.querySelector('input[name="day"]:checked');
+      return r ? r.value : 'WEEKDAY';
+    }
+
+    // "HH:MM" − 분 → "HH:MM" (자정 넘김 처리)
+    function minusMinutes(hhmm, minutes) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const t = ((h * 60 + m - minutes) % 1440 + 1440) % 1440;
+      return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    }
+
+    function applyCandidate(c) {
+      fromField.choose({ name: c.name, lines: c.lines });
+      const walk = document.getElementById('walk');
+      adjust('walk', Math.min(+walk.dataset.max, Math.max(+walk.dataset.min, c.walkMinutes)) - +walk.value);
+      renderCandidates();
+    }
+
+    function renderCandidates() {
+      candList.innerHTML = '';
+      const prep = +document.getElementById('prep').value;
+      const chosen = fromField.selected && fromField.selected.name;
+      candidates.forEach(c => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cand' + (c.name === chosen ? ' selected' : '');
+        btn.setAttribute('aria-pressed', c.name === chosen ? 'true' : 'false');
+
+        const main = document.createElement('span');
+        main.className = 'cand-main';
+        const name = document.createElement('b');
+        name.textContent = c.name;
+        if (c.name === recommended && c.lastTrain) {
+          const badge = document.createElement('span');
+          badge.className = 'rec';
+          badge.textContent = '추천';
+          name.appendChild(badge);
+        }
+        const sub = document.createElement('small');
+        const dist = c.distanceM >= 1000 ? (c.distanceM / 1000).toFixed(1) + 'km' : c.distanceM + 'm';
+        sub.textContent = c.lines.join(' · ') + ' · 걸어서 ' + c.walkMinutes + '분 (' + dist + ')';
+        main.append(name, sub);
+
+        const right = document.createElement('span');
+        right.className = 'cand-time';
+        if (c.lastTrain) {
+          // 일어날 시각 = 막차 − 걷기 − 준비 (준비 시간을 바꾸면 바로 다시 계산)
+          right.innerHTML = '<b></b><small></small>';
+          right.querySelector('b').textContent = minusMinutes(c.lastTrain, c.walkMinutes + prep);
+          right.querySelector('small').textContent = '막차 ' + c.lastTrain;
+        } else if (c.error) {
+          right.innerHTML = '<small>계산 안 됨</small>';
+        }
+        btn.append(main, right);
+        btn.addEventListener('click', () => applyCandidate(c));
+        li.appendChild(btn);
+        candList.appendChild(li);
+      });
+      candList.hidden = candidates.length === 0;
+    }
+
+    async function postJson(url, body, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body), signal: controller.signal,
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // 좌표가 정해졌거나 도착역·요일이 바뀌면 후보를 다시 받음
+    async function refreshCandidates() {
+      if (!origin) return;
+      const myNo = ++candRequestNo;
+      const arrival = toField.selected && toField.selected.name;
+      try {
+        if (arrival) {
+          setLocateHint(origin.label + ' 근처 역들의 막차를 비교하는 중…');
+          const body = { lat: origin.lat, lng: origin.lng, arrival, dayType: selectedDay(),
+                         bufferMinutes: +document.getElementById('prep').value };
+          const nowEl = document.getElementById('now');
+          if (nowEl.value) body.now = nowEl.value;
+          const res = await postJson('/api/recommend-departure', body, RECOMMEND_TIMEOUT_MS);
+          if (myNo !== candRequestNo) return;
+          candidates = res.candidates;
+          recommended = res.recommended;
+        } else {
+          setLocateHint(origin.label + ' 근처 역을 찾는 중…');
+          const q = new URLSearchParams({ lat: origin.lat, lng: origin.lng });
+          const res = await fetch('/api/nearest-stations?' + q);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const found = await res.json();
+          if (myNo !== candRequestNo) return;
+          candidates = found;
+          recommended = null;
+        }
+      } catch (e) {
+        if (myNo !== candRequestNo) return;
+        setLocateHint('근처 역을 못 불러왔어. 잠시 뒤에 다시 해 줘', true);
+        return;
+      }
+      if (!candidates.length) {
+        setLocateHint('근처에 역이 없어', true);
+        renderCandidates();
+        return;
+      }
+      const best = candidates.find(c => c.name === recommended) || candidates[0];
+      const far = best.distanceM > 1500;
+      if (recommended && best.lastTrain) {
+        setLocateHint(best.name + '역이 가장 늦게까지 있을 수 있어서 골랐어. 다른 역을 눌러 바꿀 수 있어');
+      } else if (arrival) {
+        setLocateHint('막차를 계산하지 못해서 가장 가까운 ' + best.name + '역을 골랐어', true);
+      } else {
+        setLocateHint((far ? '가까운 역이 멀어. ' : '') + '가장 가까운 ' + best.name + '역을 골랐어. 도착역을 고르면 막차가 늦은 역을 추천해 줄게');
+      }
+      applyCandidate(best);
+    }
+
+    function setOrigin(lat, lng, label) {
+      origin = { lat, lng, label };
+      refreshCandidates();
+    }
+
+    // 도착역·요일이 바뀌면 추천 다시 (출발역을 위치로 찾았을 때만)
+    toField.onChoose = () => refreshCandidates();
+    form.querySelectorAll('input[name="day"]').forEach(r => r.addEventListener('change', () => refreshCandidates()));
+    // 출발역을 직접 고르면 후보 목록의 선택 표시만 바꿈
+    fromField.onChoose = () => { if (candidates.length) renderCandidates(); };
+
+    // 내 위치 (브라우저 위치 정보: https 또는 localhost에서만 됨)
+    document.getElementById('locate-me').addEventListener('click', () => {
+      if (!navigator.geolocation || !window.isSecureContext) {
+        setLocateHint('이 주소에서는 위치를 쓸 수 없어 (https나 localhost에서만 돼). 장소로 찾아 줘', true);
+        return;
+      }
+      setLocateHint('내 위치를 찾는 중…');
+      navigator.geolocation.getCurrentPosition(
+        pos => setOrigin(pos.coords.latitude, pos.coords.longitude, '내 위치'),
+        err => setLocateHint(err.code === err.PERMISSION_DENIED
+          ? '위치 권한이 꺼져 있어. 브라우저에서 위치를 허용하거나 장소로 찾아 줘'
+          : '위치를 못 찾았어. 장소로 찾아 줘', true),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      );
+    });
+
+    // 장소로 찾기 (카카오 장소 검색)
+    const placeToggle = document.getElementById('place-toggle');
+    const placeBox = document.getElementById('place-box');
+    const placeInput = document.getElementById('place');
+    const placeList = document.getElementById('place-list');
+    let placeTimer = null, placeNo = 0;
+    placeToggle.addEventListener('click', () => {
+      placeBox.hidden = !placeBox.hidden;
+      placeToggle.setAttribute('aria-expanded', String(!placeBox.hidden));
+      if (!placeBox.hidden) placeInput.focus();
+    });
+    function closePlaces() {
+      placeList.hidden = true;
+      placeList.innerHTML = '';
+      placeInput.setAttribute('aria-expanded', 'false');
+    }
+    function searchPlaces() {
+      const q = placeInput.value.trim();
+      if (!q) { closePlaces(); return; }
+      const myNo = ++placeNo;
+      fetch('/api/places?q=' + encodeURIComponent(q))
+        .then(async res => {
+          const body = await res.json().catch(() => null);
+          if (!res.ok) throw (body && body.detail) || {};
+          return body;
+        })
+        .then(places => {
+          if (myNo !== placeNo) return;
+          placeList.innerHTML = '';
+          places.forEach(pl => {
+            const li = document.createElement('li');
+            li.setAttribute('role', 'option');
+            const name = document.createElement('span');
+            name.className = 'name';
+            name.textContent = pl.name;
+            const addr = document.createElement('span');
+            addr.className = 'addr';
+            addr.textContent = pl.address;
+            li.append(name, addr);
+            li.addEventListener('mousedown', e => {
+              e.preventDefault();
+              placeInput.value = pl.name;
+              closePlaces();
+              setOrigin(pl.lat, pl.lng, pl.name);
+            });
+            placeList.appendChild(li);
+          });
+          placeList.hidden = places.length === 0;
+          placeInput.setAttribute('aria-expanded', places.length ? 'true' : 'false');
+          setLocateHint(places.length ? '' : '그 이름의 장소를 못 찾았어', !places.length);
+        })
+        .catch(detail => {
+          if (myNo !== placeNo) return;
+          closePlaces();
+          setLocateHint(detail.code === 'PLACE_NO_KEY'
+            ? '장소 검색은 서버에 카카오 키가 있어야 해. 지금은 내 위치로 찾아 줘'
+            : '장소 검색이 안 돼. 잠시 뒤에 다시 해 줘', true);
+        });
+    }
+    placeInput.addEventListener('input', () => {
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(searchPlaces, 300);
+    });
+    placeInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { // 폼 제출 대신 첫 번째 장소 선택
+        e.preventDefault();
+        const first = placeList.querySelector('li');
+        if (first) first.dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        closePlaces();
+      }
+    });
+    placeInput.addEventListener('blur', () => setTimeout(closePlaces, 150));
+
+    // ----- 집 도착 목표 (선택) -----
+    // 비우면 진짜 막차 기준. 시각을 넣으면 그 시각까지 도착역에 닿는 열차로 계산
+    const goal = document.getElementById('goal');
+    const goalClear = document.getElementById('goal-clear');
+    function updateGoal() {
+      const on = !!goal.value;
+      goalClear.hidden = !on;
+      document.getElementById('goal-hint').textContent = on ? '이때까지 도착하는 열차로 계산해' : '비우면 막차 기준';
+    }
+    goal.addEventListener('input', updateGoal);
+    goalClear.addEventListener('click', () => { goal.value = ''; updateGoal(); goal.focus(); });
+    if (/^\d{2}:\d{2}$/.test(params.get('goal') || '')) goal.value = params.get('goal');
+    updateGoal();
+    // 목표를 안 쓰면 주소에 빈 goal= 이 붙지 않게
+    form.addEventListener('submit', () => { goal.disabled = !goal.value; });
+    window.addEventListener('pageshow', () => {
+      goal.disabled = false;
+      updateGoal(); // 뒤로 가기로 돌아왔을 때 브라우저가 채워 둔 값 반영
+    });
+
+    // ----- 요일 구분 -----
+    // 공휴일 판정은 서버(/api/default-day-type)가 한다. 응답 전·실패 때는 요일로만 정함.
+    // [다시 입력]으로 돌아왔거나 직접 고른 값은 덮어쓰지 않음
+    const DAY_NAMES = { WEEKDAY: '평일', SATURDAY: '토요일', HOLIDAY: '휴일' };
+    const dayHint = document.getElementById('day-hint');
+    let dayTouched = false;
+    function setDay(value, hint) {
+      const radio = form.querySelector('input[name="day"][value="' + value + '"]');
+      if (radio) radio.checked = true;
+      if (hint !== undefined) dayHint.textContent = hint;
+    }
+    form.querySelectorAll('input[name="day"]').forEach(r => r.addEventListener('change', () => {
+      dayTouched = true;
+      dayHint.textContent = DAY_NAMES[r.value] + ' 시간표로 계산해';
+    }));
+    if (params.get('day') in DAY_NAMES) {
+      setDay(params.get('day'), DAY_NAMES[params.get('day')] + ' 시간표로 계산해');
+    } else {
+      const d = new Date();
+      if (d.getHours() < 4) d.setDate(d.getDate() - 1); // 새벽 4시 전은 전날 운행
+      setDay(d.getDay() === 0 ? 'HOLIDAY' : d.getDay() === 6 ? 'SATURDAY' : 'WEEKDAY');
+      fetch('/api/default-day-type')
+        .then(res => res.ok ? res.json() : Promise.reject())
+        .then(body => {
+          if (dayTouched || !(body.dayType in DAY_NAMES)) return;
+          setDay(body.dayType, body.dayType === 'HOLIDAY' && d.getDay() !== 0
+            ? '오늘은 공휴일이라 휴일로 골랐어' : '오늘 날짜로 골랐어');
+        })
+        .catch(() => {});
+    }
+
+    // ----- 시연 모드 값 되살리기 -----
+    if (params.get('now')) document.getElementById('now').value = params.get('now');
+    document.getElementById('fail').checked = params.get('fail') === '1';
+    document.getElementById('dummy').checked = params.get('dummy') === '1';
+    if (params.get('now') || params.get('fail') || params.get('dummy')) document.getElementById('demo').open = true;
+    // 시연 모드를 안 쓰면 주소에 빈 now= 가 붙지 않게
+    form.addEventListener('submit', () => {
+      const now = document.getElementById('now');
+      now.disabled = !now.value;
+    });
+    window.addEventListener('pageshow', () => { document.getElementById('now').disabled = false; });
+  </script>
+</body>
+</html>

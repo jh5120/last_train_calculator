@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<!-- 같이 보기: 방 만들기 (방장) -->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F5">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+  <title>막차시계 - 같이 보기 방 만들기</title>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topbar">
+      <a class="back" href="home.html" aria-label="뒤로">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div class="brand">막차<span>시계</span></div>
+    </div>
+
+    <div class="title-row">
+      <h1 class="title">방 만들기</h1>
+    </div>
+
+    <form id="form" autocomplete="off">
+      <!-- 모임 종류: 방 제목 앞 이모티콘이 됨. 버튼은 아래 스크립트가 ROOM_KINDS로 채움 -->
+      <fieldset class="card kind-card">
+        <legend class="card-title room-step">1. 어떤 모임이야?</legend>
+        <div class="kind-grid" id="kind-grid"></div>
+        <!-- 모임 이름: 장소와 따로 정함 (비워 두면 장소 이름이 그룹 이름이 됨) -->
+        <label class="field room-name-field">
+          <span>모임 이름</span>
+          <div class="room-name-box">
+            <span class="room-name-emoji" id="name-emoji" aria-hidden="true">🍻</span>
+            <input id="room-name" type="text" maxlength="20" placeholder="예: 금요일 동기 모임">
+          </div>
+        </label>
+      </fieldset>
+
+      <!-- 모임 장소 -->
+      <div class="card locate">
+        <div class="card-title room-step">2. 모임 장소</div>
+        <div class="locate-actions">
+          <button type="button" class="chip" id="locate-me" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            지금 내 위치로
+          </button>
+        </div>
+        <div class="place-box" id="place-box">
+          <label class="sr-only" for="place">술자리 장소 검색</label>
+          <input id="place" type="text" placeholder="장소 이름 (예: 한양대 ERICA)">
+          <ul class="place-list" id="place-list" hidden></ul>
+        </div>
+        <p class="hint locate-hint" id="place-hint" aria-live="polite"></p>
+        <div class="picked" id="picked" hidden>
+          <b id="picked-place"></b>
+          <small id="picked-station"></small>
+        </div>
+      </div>
+
+      <!-- 방장 정보 -->
+      <div class="card room-me">
+        <div class="card-title room-step">3. 나</div>
+        <label class="field">
+          <span>닉네임</span>
+          <input id="nickname" type="text" maxlength="12" placeholder="예: 하냥이">
+        </label>
+        <div class="field station-field">
+          <label for="arrival">내 도착역</label>
+          <input id="arrival" type="text" placeholder="예: 대화">
+          <ul class="suggest" id="arrival-list" hidden></ul>
+          <p class="hint" id="arrival-hint" aria-live="polite"></p>
+        </div>
+        <!-- 미리 알림: 일어날 시각 몇 분 전에 한 번 더 알려 줄지 (준비 시간은 안 씀) -->
+        <div class="alarm-pick">
+          <span class="label">미리 알림<small>여러 개 고를 수 있어요 · 그룹 모두의 일어날 시각을 알려 줘요</small></span>
+          <div class="alarm-chips" id="alarm-chips"></div>
+        </div>
+      </div>
+
+      <p class="hint error room-error" id="form-error" role="alert"></p>
+      <div class="spacer"></div>
+      <button class="btn primary" type="submit" id="create" disabled>방 만들기</button>
+      <a class="room-join-link" href="room.html">초대 코드가 있어? 방 들어가기 →</a>
+    </form>
+  </main>
+
+  <script src="room-common.js"></script>
+  <script>
+    let place = null;      // {lat, lng, label}
+    let alarmBefore = DEFAULT_ALARM_BEFORE.slice();   // 미리 알림 (분, 여러 개)
+
+    // 모임 종류 버튼 만들기 (처음엔 '술'이 골라져 있음)
+    ROOM_KINDS.forEach((k, i) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'kind';
+      input.value = k.id;
+      input.checked = i === 0;
+      const span = document.createElement('span');
+      const emoji = document.createElement('b');
+      emoji.textContent = k.emoji;
+      span.append(emoji, k.label);
+      label.append(input, span);
+      $('kind-grid').appendChild(label);
+    });
+    const pickedKind = () => document.querySelector('input[name="kind"]:checked').value;
+    // 모임 종류를 바꾸면 이름 칸 앞 이모티콘도 같이 바뀜
+    $('kind-grid').addEventListener('change', () => { $('name-emoji').textContent = kindEmoji(pickedKind()); });
+
+    const arrival = stationField($('arrival'), $('arrival-list'), $('arrival-hint'), update);
+
+    function update() {
+      $('create').disabled = !(place && arrival.selected && $('nickname').value.trim());
+    }
+    $('nickname').addEventListener('input', update);
+    applyProfile($('nickname'), $('arrival'), arrival, update);  // 내 이름·즐겨찾기 역 (profile.html)
+
+    alarmChips($('alarm-chips'), alarmBefore, v => { alarmBefore = v; });
+
+    function placeHint(text, error) {
+      $('place-hint').textContent = text;
+      $('place-hint').classList.toggle('error', !!error);
+    }
+
+    // 장소가 정해지면 가장 가까운 역(= 방 기본 출발역) 미리 보여 주기
+    async function setPlace(lat, lng, label) {
+      place = { lat, lng, label };
+      placeHint('');
+      $('picked').hidden = false;
+      $('picked-place').textContent = '📍 ' + label;
+      $('picked-station').textContent = '가까운 역 찾는 중…';
+      update();
+      try {
+        const [st] = await api('/api/nearest-stations?' + new URLSearchParams({ lat, lng, limit: 1 }));
+        $('picked-station').textContent = st
+          ? '모두의 출발역: ' + st.name + '역 (걸어서 약 ' + st.walkMinutes + '분)'
+          : '근처에 역이 없어';
+      } catch (e) {
+        $('picked-station').textContent = '';
+      }
+    }
+
+    // 현재 위치는 https나 localhost에서만 된다. 폰에서 http로 들어오면 장소 검색만 보여 줌
+    if (canUseLocation()) {
+      $('locate-me').hidden = false;
+      $('locate-me').addEventListener('click', async () => {
+        placeHint('내 위치를 찾는 중…');
+        try {
+          const pos = await currentPosition();
+          $('place').value = '';
+          setPlace(pos.lat, pos.lng, '지금 내 위치');
+        } catch (e) {
+          placeHint(e.code === 1 ? '위치 권한이 꺼져 있어. 아래에서 장소 이름으로 찾아 줘'
+                                 : '위치를 못 찾았어. 아래에서 장소 이름으로 찾아 줘', true);
+          $('place').focus();
+        }
+      });
+    } else {
+      placeHint('이 주소에서는 현재 위치를 쓸 수 없어서 장소 이름으로 찾아 줘');
+    }
+    placeField($('place'), $('place-list'), pl => setPlace(pl.lat, pl.lng, pl.name), msg => placeHint(msg, true));
+
+    $('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if ($('create').disabled) return;
+      $('create').disabled = true;
+      $('create').textContent = '방 만드는 중…';
+      $('form-error').textContent = '';
+      try {
+        const res = await api('/api/rooms', { method: 'POST', body: {
+          nickname: $('nickname').value.trim(), arrival: arrival.selected.name, prepMinutes: 0,
+          lat: place.lat, lng: place.lng, placeLabel: place.label, kind: pickedKind(),
+          name: $('room-name').value.trim() || null,
+        } });
+        saveMembership(res.code, res.memberId, res.token, { alarmBefore });
+        const next = new URLSearchParams({ code: res.code });
+        const now = new URLSearchParams(location.search).get('now'); // 시연 모드 그대로 넘김
+        if (now) next.set('now', now);
+        location.href = 'room.html?' + next;
+      } catch (err) {
+        $('form-error').textContent = errorMessage(err, '방을 못 만들었어. 서버가 켜져 있는지 확인해 줘');
+        $('create').textContent = '방 만들기';
+        update();
+      }
+    });
+  </script>
+</body>
+</html>
